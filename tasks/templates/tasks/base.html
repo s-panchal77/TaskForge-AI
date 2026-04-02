@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Task Manager{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS - for styling without writing CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons - for pretty icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <style>
+    /* 1. Global Refinements */
+    body {
+        background-color: #f8fafc; /* Very light slate */
+        color: #1e293b; /* Deep slate for text readability */
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* 2. Header / Navbar - Making it cleaner */
+    .navbar, .bg-primary {
+        background: #ffffff !important; 
+        border-bottom: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .navbar-brand, .nav-link {
+        color: #4f46e5 !important; /* Modern Indigo */
+    }
+
+    /* 3. Stat Cards (The 4 boxes at the top) */
+    .card.text-center {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        transition: all 0.2s ease;
+    }
+    
+    .card.text-center h3 {
+        color: #4f46e5; /* Make the numbers pop in Indigo */
+        font-weight: 700;
+    }
+
+    /* 4. Task Cards */
+    .card {
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        border-radius: 12px;
+    }
+
+    /* 5. Priority Borders - Professional Tones */
+    .priority-high {
+        border-left: 5px solid #ef4444 !important; /* Soft Rose */
+    }
+    .priority-medium {
+        border-left: 5px solid #f59e0b !important; /* Soft Amber */
+    }
+    .priority-low {
+        border-left: 5px solid #10b981 !important; /* Emerald Green */
+    }
+
+    /* 6. Status Badges - Using subtle backgrounds instead of neon */
+    .badge.bg-info {
+        background-color: #e0f2fe !important;
+        color: #0369a1 !important;
+        border: 1px solid #bae6fd;
+    }
+
+    .badge.bg-success {
+        background-color: #dcfce7 !important;
+        color: #15803d !important;
+        border: 1px solid #bbf7d0;
+    }
+
+    .badge.bg-secondary {
+        background-color: #f1f5f9 !important;
+        color: #475569 !important;
+        border: 1px solid #e2e8f0;
+    }
+
+    /* 7. Action Buttons */
+    .btn-primary {
+        background-color: #4f46e5;
+        border-color: #4f46e5;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-primary:hover {
+        background-color: #4338ca;
+    }
+
+    .text-primary { color: #4f46e5 !important; }
+    .text-danger { color: #f43f5e !important; }
+
+    /* Container cleanup */
+    .container {
+        max-width: 1000px;
+    }
+
+    
+    /* Loading Overlay */
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+    
+    .loading-overlay.active {
+        display: flex;
+    }
+    
+    .loading-content {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    
+    /* Toast Container */
+    .toast-container {
+        position: fixed;
+        top: 70px;
+        right: 20px;
+        z-index: 1050;
+    }
+    
+    /* Smooth transitions */
+    .card, .btn {
+        transition: all 0.3s ease;
+    }
+    
+    /* Pulse animation for AI features */
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    .ai-thinking {
+        animation: pulse 1.5s infinite;
+    }
+</style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'task_list' %}">
+                <i class="bi bi-robot"></i> AI Task Manager
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if user.is_authenticated %}
+                        <!-- Show these links if user is logged in -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'task_list' %}">
+                                <i class="bi bi-list-task"></i> My Tasks
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'task_create' %}">
+                                <i class="bi bi-plus-circle"></i> Create Task
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <span class="nav-link">
+                                <i class="bi bi-person-circle"></i> {{ user.username }}
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <form action="{% url 'logout' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="nav-link border-0 bg-transparent">
+                                    <i class="bi bi-box-arrow-right"></i> Logout
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <!-- Show these links if user is NOT logged in -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="bi bi-box-arrow-in-right"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'register' %}">
+                                <i class="bi bi-person-plus"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content Area -->
+    <div class="container mt-4">
+        <!-- Flash Messages (success, error, info messages) -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- This is where child templates inject their content -->
+        {% block content %}
+        {% endblock %}
+    </div>
+    
+    <!-- Bootstrap JavaScript - for interactive components -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Optional: Custom JavaScript -->
+    {% block extra_js %}
+    {% endblock %}
+</body>
+</html>

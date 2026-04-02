@@ -1,0 +1,140 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Register - AI Task Manager{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0 text-center">
+                    <i class="bi bi-person-plus"></i> Create Your Account
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <!-- Username field -->
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label">
+                            <i class="bi bi-person"></i> Username *
+                        </label>
+                        <input type="text" 
+                               class="form-control {% if form.username.errors %}is-invalid{% endif %}" 
+                               id="id_username" 
+                               name="username" 
+                               placeholder="Choose a unique username"
+                               value="{{ form.username.value|default:'' }}"
+                               required 
+                               autofocus>
+                        {% if form.username.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.username.errors.0 }}
+                            </div>
+                        {% else %}
+                            <small class="text-muted">
+                                Letters, digits, and @/./+/-/_ characters only
+                            </small>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Email field (MANDATORY for password reset) -->
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label">
+                            <i class="bi bi-envelope"></i> Email Address *
+                        </label>
+                        <input type="email" 
+                               class="form-control {% if form.email.errors %}is-invalid{% endif %}" 
+                               id="id_email" 
+                               name="email" 
+                               placeholder="your.email@example.com"
+                               value="{{ form.email.value|default:'' }}"
+                               required>
+                        {% if form.email.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.email.errors.0 }}
+                            </div>
+                        {% else %}
+                            <small class="text-muted">
+                                <i class="bi bi-shield-check"></i> Required for password recovery
+                            </small>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Password field -->
+                    <div class="mb-3">
+                        <label for="id_password1" class="form-label">
+                            <i class="bi bi-lock"></i> Password *
+                        </label>
+                        <input type="password" 
+                               class="form-control {% if form.password1.errors %}is-invalid{% endif %}" 
+                               id="id_password1" 
+                               name="password1" 
+                               placeholder="Create a strong password"
+                               required>
+                        {% if form.password1.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.password1.errors.0 }}
+                            </div>
+                        {% else %}
+                            <small class="text-muted">
+                                At least 8 characters with letters and numbers
+                            </small>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Confirm password field -->
+                    <div class="mb-3">
+                        <label for="id_password2" class="form-label">
+                            <i class="bi bi-lock-fill"></i> Confirm Password *
+                        </label>
+                        <input type="password" 
+                               class="form-control {% if form.password2.errors %}is-invalid{% endif %}" 
+                               id="id_password2" 
+                               name="password2" 
+                               placeholder="Re-enter your password"
+                               required>
+                        {% if form.password2.errors %}
+                            <div class="invalid-feedback">
+                                {{ form.password2.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Display all form errors -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Terms checkbox -->
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            I agree to the Terms of Service and Privacy Policy *
+                        </label>
+                    </div>
+                    
+                    <!-- Submit button -->
+                    <button type="submit" class="btn btn-success btn-lg w-100 mb-3">
+                        <i class="bi bi-person-plus"></i> Create Account
+                    </button>
+                    
+                    <!-- Divider -->
+                    <hr>
+                    
+                    <!-- Login link -->
+                    <div class="text-center">
+                        <p class="mb-0">Already have an account?</p>
+                        <a href="{% url 'login' %}" class="btn btn-outline-primary mt-2">
+                            <i class="bi bi-box-arrow-in-right"></i> Login
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Generate Subtasks - {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <!-- Original Task Card -->
+        <div class="card mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-box"></i> Original Task
+                </h5>
+            </div>
+            <div class="card-body">
+                <h4>{{ task.title }}</h4>
+                {% if task.description %}
+                    <p class="text-muted">{{ task.description }}</p>
+                {% endif %}
+                <div class="d-flex gap-2">
+                    <span class="badge bg-{{ task.priority }}">
+                        {{ task.get_priority_display }}
+                    </span>
+                    <span class="badge bg-secondary">
+                        {{ task.get_status_display }}
+                    </span>
+                    {% if task.due_date %}
+                        <span class="badge bg-info">
+                            Due: {{ task.due_date|date:"M d, Y" }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Breakdown Section -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-robot"></i> AI-Generated Subtasks
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if not breakdown %}
+                    <!-- Generate Button -->
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-3">
+                            Let AI break down this task into actionable steps!
+                        </p>
+                        <form method="post" id="generate_form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg" id="generate_btn">
+                                <i class="bi bi-stars"></i> Generate Subtasks with AI
+                            </button>
+                        </form>
+                        
+                        <!-- Loading Spinner (hidden initially) -->
+                        <div id="loading_spinner" class="mt-3" style="display: none;">
+                            <div class="spinner-border text-success" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">
+                                <i class="bi bi-magic"></i> AI is thinking... This may take 5-10 seconds
+                            </p>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- Generated Subtasks -->
+                    <div class="alert alert-info mb-3">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Method:</strong> 
+                        {% if breakdown.method == 'ai' %}
+                            AI-Powered Generation (GPT-2)
+                        {% else %}
+                            Template-based ({{ breakdown.task_type|title }})
+                        {% endif %}
+                    </div>
+                    
+                    <p class="text-muted mb-3">
+                        Select the subtasks you want to create:
+                    </p>
+                    
+                    <form method="post" action="{% url 'create_subtasks' task.id %}">
+                        {% csrf_token %}
+                        
+                        <div class="list-group mb-3">
+                            {% for subtask in breakdown.subtasks %}
+                                <label class="list-group-item list-group-item-action">
+                                    <div class="d-flex align-items-center">
+                                        <input class="form-check-input me-3" 
+                                               type="checkbox" 
+                                               name="selected_subtasks" 
+                                               value="{{ forloop.counter }}. {{ subtask }}"
+                                               checked>
+                                        <div>
+                                            <h6 class="mb-0">{{ forloop.counter }}. {{ subtask }}</h6>
+                                        </div>
+                                    </div>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'task_list' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                            
+                            <div>
+                                <button type="button" class="btn btn-outline-primary me-2" id="regenerate_btn">
+                                    <i class="bi bi-arrow-clockwise"></i> Regenerate
+                                </button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-circle"></i> Create Selected Tasks
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Info Card -->
+        <div class="card border-warning">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="bi bi-lightbulb text-warning"></i> Tips
+                </h6>
+                <ul class="mb-0 small">
+                    <li>AI analyzes your task and creates logical steps</li>
+                    <li>Uncheck any steps you don't need</li>
+                    <li>Selected steps will be created as new tasks</li>
+                    <li>You can regenerate if results aren't perfect</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Show loading spinner when generating
+document.getElementById('generate_form')?.addEventListener('submit', function() {
+    document.getElementById('generate_btn').style.display = 'none';
+    document.getElementById('loading_spinner').style.display = 'block';
+});
+
+// Regenerate button - reload page to generate again
+document.getElementById('regenerate_btn')?.addEventListener('click', function() {
+    window.location.reload();
+});
+
+// Select/Deselect All
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('input[name="selected_subtasks"]');
+    if (checkboxes.length > 0) {
+        // Add "Select All" / "Deselect All" button
+        const form = document.querySelector('form[action*="create_subtasks"]');
+        if (form) {
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'btn btn-sm btn-outline-secondary mb-2';
+            toggleBtn.innerHTML = '<i class="bi bi-check-all"></i> Toggle All';
+            toggleBtn.onclick = function() {
+                const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+                checkboxes.forEach(cb => cb.checked = !allChecked);
+            };
+            form.insertBefore(toggleBtn, form.firstChild);
+        }
+    }
+});
+</script>
+{% endblock %}  

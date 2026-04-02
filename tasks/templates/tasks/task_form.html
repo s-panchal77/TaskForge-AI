@@ -1,0 +1,194 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}{% if form.instance.pk %}Edit Task{% else %}Create Task{% endif %} - AI Task Manager{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-{% if form.instance.pk %}pencil{% else %}plus-circle{% endif %}"></i>
+                    {% if form.instance.pk %}Edit Task{% else %}Create New Task{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <!-- NLP Input Field (FEATURE 1: Natural Language Task Creation) -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-magic"></i> Quick Create with AI
+                            </h5>
+                            <p class="text-muted small mb-3">
+                                Type naturally! Example: "Submit report by Friday 5pm high priority"
+                            </p>
+
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-chat-dots"></i>
+                                </span>
+                                <input type="text" 
+                                       class="form-control form-control-lg" 
+                                       id="nlp_input" 
+                                       name="nlp_input"
+                                       placeholder="e.g., Call dentist tomorrow urgent"
+                                       value="{{ form.instance.nlp_input|default:'' }}">
+                                <button type="button" class="btn btn-primary" id="parse_nlp_btn">
+                                    <i class="bi bi-stars"></i> Parse
+                                </button>
+                            </div>
+
+                            <div id="nlp_result" class="mt-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Traditional Form Fields (auto-filled by NLP or manual entry) -->
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>AI Mode:</strong> Use the field above for quick creation, or fill the form below manually
+                    </div>
+                    
+                    <!-- Title Field -->
+                    <div class="mb-3">
+                        <label for="id_title" class="form-label">Task Title *</label>
+                        <input type="text" 
+                               class="form-control {% if form.title.errors %}is-invalid{% endif %}" 
+                               id="id_title" 
+                               name="title" 
+                               value="{{ form.title.value|default:'' }}"
+                               required>
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback">{{ form.title.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Description Field -->
+                    <div class="mb-3">
+                        <label for="id_description" class="form-label">Description</label>
+                        <textarea class="form-control" 
+                                  id="id_description" 
+                                  name="description" 
+                                  rows="4">{{ form.description.value|default:'' }}</textarea>
+                        <small class="text-muted">Optional: Add details about the task</small>
+                    </div>
+                    
+                    <!-- Priority and Status Row -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_priority" class="form-label">Priority *</label>
+                                <select class="form-select" id="id_priority" name="priority" required>
+                                    <option value="high" {% if form.priority.value == 'high' %}selected{% endif %}>High</option>
+                                    <option value="medium" {% if form.priority.value == 'medium' or not form.priority.value %}selected{% endif %}>Medium</option>
+                                    <option value="low" {% if form.priority.value == 'low' %}selected{% endif %}>Low</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_status" class="form-label">Status *</label>
+                                <select class="form-select" id="id_status" name="status" required>
+                                    <option value="pending" {% if form.status.value == 'pending' or not form.status.value %}selected{% endif %}>Pending</option>
+                                    <option value="in_progress" {% if form.status.value == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                    <option value="completed" {% if form.status.value == 'completed' %}selected{% endif %}>Completed</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Due Date Field -->
+                    <div class="mb-3">
+                        <label for="id_due_date" class="form-label">Due Date & Time</label>
+                        <input type="datetime-local" 
+                               class="form-control" 
+                               id="id_due_date" 
+                               name="due_date"
+                               value="{% if form.due_date.value %}{{ form.due_date.value|date:'Y-m-d\TH:i' }}{% endif %}">
+                        <small class="text-muted">Optional: Set a deadline for this task</small>
+                    </div>
+                    
+                    <!-- Display errors if any -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'task_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> 
+                            {% if form.instance.pk %}Update Task{% else %}Create Task{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+<!-- JavaScript -->
+
+{% block extra_js %}
+<script>
+// NLP Parser Button - sends text to backend for parsing
+document.getElementById('parse_nlp_btn').addEventListener('click', async function() {
+    const nlpInput = document.getElementById('nlp_input').value.trim();
+    const resultDiv = document.getElementById('nlp_result');
+    
+    if (!nlpInput) {
+        resultDiv.innerHTML = '<div class="alert alert-warning">Please enter some text first!</div>';
+        return;
+    }
+    
+    // Show loading state
+    resultDiv.innerHTML = '<div class="alert alert-info"><i class="bi bi-hourglass-split"></i> Parsing...</div>';
+    
+    try {
+        // Send POST request to parse NLP
+        const response = await fetch('{% url "parse_nlp" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: 'nlp_text=' + encodeURIComponent(nlpInput)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Auto-fill form fields with parsed data
+            document.getElementById('id_title').value = data.title;
+            document.getElementById('id_priority').value = data.priority;
+            
+            if (data.due_date) {
+                document.getElementById('id_due_date').value = data.due_date;
+            }
+            
+            // Show success message
+            resultDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle"></i>
+                    <strong>Parsed successfully!</strong><br>
+                    Title: <strong>${data.title}</strong><br>
+                    Priority: <strong>${data.priority}</strong><br>
+                    ${data.due_date ? 'Due: <strong>' + new Date(data.due_date).toLocaleString() + '</strong>' : ''}
+                </div>
+            `;
+        } else {
+            resultDiv.innerHTML = '<div class="alert alert-danger">Parsing failed. Please try again.</div>';
+        }
+    } catch (error) {
+        resultDiv.innerHTML = '<div class="alert alert-danger">Error: ' + error.message + '</div>';
+    }
+});
+</script>
+{% endblock %}
